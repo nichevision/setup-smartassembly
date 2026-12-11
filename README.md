@@ -1,6 +1,6 @@
 # setup-smartassembly action
 
-This action installs and activates Red Gate SmartAssembly with a serial number provided by the action user. It places the command line tool ```SmartAssembly.com``` on the system path. The serial number is automatically deactivated on cleanup so that it may be reused.
+This action installs and activates Red Gate SmartAssembly with a serial number provided by the action user. It places the command line tool ```SmartAssembly.com``` on the system path. The serial number is automatically deactivated on cleanup so that it may be reused. The action fails if SmartAssembly cannot be activated, rather than continuing with the Evaluation edition, and the cleanup fails if the serial number cannot be deactivated, since it then stays in use. Calls to the Red Gate activation server are retried.
 
 It is recommended to mount a fileshare where SmartAssembly can save its map files. This path is specified in the SmartAssembly Database in the Information table, under the MapFolderNetworkPath column.
 

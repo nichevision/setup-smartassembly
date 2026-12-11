@@ -13,6 +13,8 @@ param(
     [string] $Version
 )
 
+. (Join-Path $PSScriptRoot 'Common.ps1')
+
 Write-Verbose "Installing SmartAssembly..."
 
 $NugetArgs = [System.Collections.ArrayList] @(
@@ -61,7 +63,23 @@ if ($p.ExitCode -ne 0) {
 
 $env:PATH += ";$saInstallLocation"
 
-SmartAssembly.com /settings /dbType="SQLServer" /dbConn="$ConnectionString" /dbServer="$DbServer"
+$settingsArgs = @('/settings', '/dbType=SQLServer', "/dbConn=$ConnectionString", "/dbServer=$DbServer")
+$settings = Invoke-SmartAssembly @settingsArgs
+
+# The installer falls back to the Evaluation edition, without an error, when it cannot activate the serial number.
+if ((Get-SmartAssemblyEdition $settings.Output) -eq 'Evaluation') {
+    Write-Host "SmartAssembly was not activated by the installer. Activating the serial number..."
+    Invoke-SmartAssemblyWithRetry -Arguments "/activateSerial=$SerialNumber" -Succeeded { $args[0].ExitCode -eq 0 } |
+        Out-Null
+    $settings = Invoke-SmartAssembly @settingsArgs
+}
+
+$edition = Get-SmartAssemblyEdition $settings.Output
+if (-not $edition -or $edition -eq 'Evaluation') {
+    throw ("SmartAssembly is running as the $(if ($edition) { $edition } else { 'unknown' }) edition. The serial number " +
+        "could not be activated, possibly because all of its activations are in use, e.g. by an earlier run that " +
+        "failed to deactivate it. Deactivate it from the Red Gate licensing portal, then rerun.")
+}
 
 # Github Actions syntax for modifying the system path
 # https://docs.github.com/en/actions/reference/workflow-commands-for-github-actions#adding-a-system-path
